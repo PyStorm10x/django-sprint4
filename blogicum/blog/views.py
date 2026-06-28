@@ -21,9 +21,11 @@ POSTS_PER_PAGE = 10
 
 
 def _annotate_and_order_posts(queryset):
-    """Добавляет аннотацию количества комментариев и сортирует по дате
-    публикации."""
-    return queryset.annotate(comment_count=Count('comments')).order_by('-pub_date')
+    """
+    Добавляет аннотацию количества комментариев и сортирует по дате публикации.
+    """
+    return queryset.annotate(
+        comment_count=Count('comments')).order_by('-pub_date')
 
 
 def _paginate_posts(post_list, request):
@@ -42,7 +44,10 @@ def csrf_failure(request, reason=""):
 
 
 def server_error(request):
-    return render(request, 'pages/500.html', status=HTTPStatus.INTERNAL_SERVER_ERROR)
+    return render(
+        request,
+        'pages/500.html',
+        status=HTTPStatus.INTERNAL_SERVER_ERROR)
 
 
 def profile(request, username):
