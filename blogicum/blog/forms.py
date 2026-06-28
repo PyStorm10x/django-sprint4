@@ -1,7 +1,9 @@
 from django import forms
-from .models import Comment, Post
-from django.contrib.auth.forms import UserChangeForm
 from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserChangeForm
+
+from .models import Comment, Post
+
 
 User = get_user_model()
 

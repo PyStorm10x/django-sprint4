@@ -1,10 +1,12 @@
+from http import HTTPStatus
+
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
 from django.db.models import Count
-from django.utils import timezone
 from django.http import Http404
+from django.utils import timezone
 from django.views.generic import FormView
 from django.contrib.auth.forms import UserCreationForm
 from django.urls import reverse_lazy
@@ -13,33 +15,43 @@ from .models import Category, Post, Comment
 from .forms import PostForm, CommentForm, UserEditForm
 from .utils import get_published_posts
 
-
 User = get_user_model()
 
-POSTS_LIMIT = 10
+POSTS_PER_PAGE = 10
+
+
+def _annotate_and_order_posts(queryset):
+    """Добавляет аннотацию количества комментариев и сортирует по дате
+    публикации."""
+    return queryset.annotate(comment_count=Count('comments')).order_by('-pub_date')
+
+
+def _paginate_posts(post_list, request):
+    """Выполняет пагинацию списка постов."""
+    paginator = Paginator(post_list, POSTS_PER_PAGE)
+    page_number = request.GET.get('page')
+    return paginator.get_page(page_number)
 
 
 def page_not_found(request, exception):
-    return render(request, 'pages/404.html', status=404)
+    return render(request, 'pages/404.html', status=HTTPStatus.NOT_FOUND)
 
 
 def csrf_failure(request, reason=""):
-    return render(request, 'pages/403csrf.html', status=403)
+    return render(request, 'pages/403csrf.html', status=HTTPStatus.FORBIDDEN)
 
 
 def server_error(request):
-    return render(request, 'pages/500.html', status=500)
+    return render(request, 'pages/500.html', status=HTTPStatus.INTERNAL_SERVER_ERROR)
 
 
 def profile(request, username):
     user = get_object_or_404(User, username=username)
 
-    post_list = Post.objects.filter(author=user).annotate(
-        comment_count=Count('comments')
-    ).order_by('-pub_date')
+    post_list = Post.objects.filter(author=user)
+    post_list = _annotate_and_order_posts(post_list)
 
-    paginator = Paginator(post_list, 10)
-    page_obj = paginator.get_page(request.GET.get('page'))
+    page_obj = _paginate_posts(post_list, request)
 
     return render(request, 'blog/profile.html', {
         'profile': user,
@@ -48,15 +60,10 @@ def profile(request, username):
 
 
 def index(request):
-    post_list = (
-        get_published_posts()
-        .annotate(comment_count=Count('comments'))
-        .order_by('-pub_date')
-    )
+    post_list = get_published_posts()
+    post_list = _annotate_and_order_posts(post_list)
 
-    paginator = Paginator(post_list, 10)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
+    page_obj = _paginate_posts(post_list, request)
 
     return render(
         request,
@@ -97,16 +104,10 @@ def category_posts(request, category_slug):
         is_published=True
     )
 
-    post_list = (
-        get_published_posts()
-        .filter(category=category)
-        .annotate(comment_count=Count('comments'))
-        .order_by('-pub_date')
-    )
+    post_list = get_published_posts().filter(category=category)
+    post_list = _annotate_and_order_posts(post_list)
 
-    paginator = Paginator(post_list, 10)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
+    page_obj = _paginate_posts(post_list, request)
 
     return render(
         request,
