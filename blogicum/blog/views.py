@@ -21,9 +21,6 @@ POSTS_PER_PAGE = 10
 
 
 def _annotate_and_order_posts(queryset):
-    """
-    Добавляет аннотацию количества комментариев и сортирует по дате публикации.
-    """
     return queryset.annotate(
         comment_count=Count('comments')).order_by('-pub_date')
 
