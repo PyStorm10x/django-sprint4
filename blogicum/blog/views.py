@@ -3,8 +3,6 @@ from http import HTTPStatus
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth import get_user_model
-from django.core.paginator import Paginator
-from django.db.models import Count
 from django.http import Http404
 from django.utils import timezone
 from django.views.generic import FormView
@@ -13,23 +11,13 @@ from django.urls import reverse_lazy
 
 from .models import Category, Post, Comment
 from .forms import PostForm, CommentForm, UserEditForm
-from .utils import get_published_posts
+from .utils import (
+    get_published_posts,
+    annotate_and_order_posts,
+    paginate_posts
+)
 
 User = get_user_model()
-
-POSTS_PER_PAGE = 10
-
-
-def _annotate_and_order_posts(queryset):
-    return queryset.annotate(
-        comment_count=Count('comments')).order_by('-pub_date')
-
-
-def _paginate_posts(post_list, request):
-    """Выполняет пагинацию списка постов."""
-    paginator = Paginator(post_list, POSTS_PER_PAGE)
-    page_number = request.GET.get('page')
-    return paginator.get_page(page_number)
 
 
 def page_not_found(request, exception):
@@ -44,16 +32,17 @@ def server_error(request):
     return render(
         request,
         'pages/500.html',
-        status=HTTPStatus.INTERNAL_SERVER_ERROR)
+        status=HTTPStatus.INTERNAL_SERVER_ERROR
+    )
 
 
 def profile(request, username):
     user = get_object_or_404(User, username=username)
 
     post_list = Post.objects.filter(author=user)
-    post_list = _annotate_and_order_posts(post_list)
+    post_list = annotate_and_order_posts(post_list)
 
-    page_obj = _paginate_posts(post_list, request)
+    page_obj = paginate_posts(post_list, request)
 
     return render(request, 'blog/profile.html', {
         'profile': user,
@@ -63,9 +52,9 @@ def profile(request, username):
 
 def index(request):
     post_list = get_published_posts()
-    post_list = _annotate_and_order_posts(post_list)
+    post_list = annotate_and_order_posts(post_list)
 
-    page_obj = _paginate_posts(post_list, request)
+    page_obj = paginate_posts(post_list, request)
 
     return render(
         request,
@@ -107,9 +96,9 @@ def category_posts(request, category_slug):
     )
 
     post_list = get_published_posts().filter(category=category)
-    post_list = _annotate_and_order_posts(post_list)
+    post_list = annotate_and_order_posts(post_list)
 
-    page_obj = _paginate_posts(post_list, request)
+    page_obj = paginate_posts(post_list, request)
 
     return render(
         request,
