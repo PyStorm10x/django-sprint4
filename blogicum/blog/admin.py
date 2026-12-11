@@ -1,11 +1,14 @@
+"""Конфигурация админки приложения blog."""
 from django.contrib import admin
 
-from .models import Category, Location, Post, Comment
+from .models import Category, Comment, Location, Post
 
 admin.site.empty_value_display = 'Не задано'
 
 
 class CategoryAdmin(admin.ModelAdmin):
+    """Настройка отображения категорий в админке."""
+
     list_display = (
         'title',
         'slug',
@@ -28,6 +31,8 @@ class CategoryAdmin(admin.ModelAdmin):
 
 
 class LocationAdmin(admin.ModelAdmin):
+    """Настройка отображения местоположений в админке."""
+
     list_display = (
         'name',
         'is_published',
@@ -48,7 +53,18 @@ class LocationAdmin(admin.ModelAdmin):
     )
 
 
+class CommentInline(admin.TabularInline):
+    """Встроенный блок комментариев на странице публикации."""
+
+    model = Comment
+    extra = 1
+    fields = ('author', 'text', 'created_at')
+    readonly_fields = ('created_at',)
+
+
 class PostAdmin(admin.ModelAdmin):
+    """Настройка отображения публикаций в админке."""
+
     list_display = (
         'title',
         'author',
@@ -75,9 +91,28 @@ class PostAdmin(admin.ModelAdmin):
     list_display_links = (
         'title',
     )
+    date_hierarchy = 'pub_date'
+    autocomplete_fields = ('author',)
+    readonly_fields = ('created_at',)
+    inlines = (CommentInline,)
+    actions = ('make_published', 'make_unpublished')
+
+    @admin.action(description='Опубликовать выбранные записи')
+    def make_published(self, request, queryset):
+        """Публикует выбранные записи."""
+        updated = queryset.update(is_published=True)
+        self.message_user(request, f'Опубликовано записей: {updated}.')
+
+    @admin.action(description='Снять с публикации выбранные записи')
+    def make_unpublished(self, request, queryset):
+        """Снимает с публикации выбранные записи."""
+        updated = queryset.update(is_published=False)
+        self.message_user(request, f'Снято с публикации: {updated}.')
 
 
 class CommentAdmin(admin.ModelAdmin):
+    """Настройка отображения комментариев в админке."""
+
     list_display = (
         'post',
         'author',

@@ -1,6 +1,7 @@
-from django.utils import timezone
+"""Слой запросов приложения blog: единые правила выборки публикаций."""
 from django.core.paginator import Paginator
 from django.db.models import Count
+from django.utils import timezone
 
 from .models import Post
 
@@ -8,6 +9,11 @@ POSTS_PER_PAGE = 10
 
 
 def get_published_posts():
+    """Возвращает публикации, видимые обычным посетителям.
+
+    Публикация видна, если она опубликована, её категория опубликована,
+    а дата публикации уже наступила.
+    """
     return Post.objects.filter(
         is_published=True,
         category__is_published=True,

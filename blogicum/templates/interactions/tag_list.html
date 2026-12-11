@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}
+  Записи с тегом {{ tag.title }}
+{% endblock %}
+{% block content %}
+  <h1 class="mb-4">Записи с тегом «{{ tag.title }}»</h1>
+  {% for post in post_list %}
+    <article class="mb-5">
+      {% include "includes/post_card.html" %}
+    </article>
+  {% empty %}
+    <p>Записей с этим тегом пока нет.</p>
+  {% endfor %}
+  {% include "includes/paginator.html" %}
+{% endblock %}

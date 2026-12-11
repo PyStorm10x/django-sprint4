@@ -1,34 +1,39 @@
+"""Представления приложения blog."""
 from http import HTTPStatus
 
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib import messages
 from django.contrib.auth import get_user_model
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import UserCreationForm
 from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.generic import FormView
-from django.contrib.auth.forms import UserCreationForm
-from django.urls import reverse_lazy
 
-from .models import Category, Post, Comment
-from .forms import PostForm, CommentForm, UserEditForm
+from .forms import CommentForm, PostForm, UserEditForm
+from .models import Category, Comment, Post
 from .utils import (
-    get_published_posts,
     annotate_and_order_posts,
-    paginate_posts
+    get_published_posts,
+    paginate_posts,
 )
 
 User = get_user_model()
 
 
 def page_not_found(request, exception):
+    """Возвращает страницу ошибки 404."""
     return render(request, 'pages/404.html', status=HTTPStatus.NOT_FOUND)
 
 
 def csrf_failure(request, reason=""):
+    """Возвращает страницу ошибки 403 при сбое проверки CSRF."""
     return render(request, 'pages/403csrf.html', status=HTTPStatus.FORBIDDEN)
 
 
 def server_error(request):
+    """Возвращает страницу ошибки 500."""
     return render(
         request,
         'pages/500.html',
@@ -37,6 +42,7 @@ def server_error(request):
 
 
 def profile(request, username):
+    """Показывает профиль пользователя и список его публикаций."""
     user = get_object_or_404(User, username=username)
 
     post_list = Post.objects.filter(author=user)
@@ -51,6 +57,7 @@ def profile(request, username):
 
 
 def index(request):
+    """Показывает ленту опубликованных публикаций."""
     post_list = get_published_posts()
     post_list = annotate_and_order_posts(post_list)
 
@@ -64,6 +71,11 @@ def index(request):
 
 
 def post_detail(request, post_id):
+    """Показывает публикацию и её комментарии.
+
+    Публикация видна всем, если она опубликована, дата публикации
+    наступила и категория опубликована; автор видит её в любом случае.
+    """
     post = get_object_or_404(Post, pk=post_id)
 
     is_visible = (
@@ -89,6 +101,7 @@ def post_detail(request, post_id):
 
 
 def category_posts(request, category_slug):
+    """Показывает опубликованные публикации выбранной категории."""
     category = get_object_or_404(
         Category,
         slug=category_slug,
@@ -112,6 +125,7 @@ def category_posts(request, category_slug):
 
 @login_required
 def create_post(request):
+    """Создаёт публикацию от имени текущего пользователя."""
     form = PostForm(
         request.POST or None,
         request.FILES or None
@@ -122,6 +136,7 @@ def create_post(request):
         post.author = request.user
         post.save()
 
+        messages.success(request, 'Публикация создана.')
         return redirect(
             'blog:profile',
             username=request.user.username
@@ -138,6 +153,7 @@ def create_post(request):
 
 @login_required
 def edit_post(request, post_id):
+    """Редактирует публикацию; доступно только её автору."""
     post = get_object_or_404(Post, pk=post_id)
 
     if request.user != post.author:
@@ -151,6 +167,7 @@ def edit_post(request, post_id):
 
     if form.is_valid():
         form.save()
+        messages.success(request, 'Публикация обновлена.')
         return redirect('blog:post_detail', post_id=post.id)
 
     return render(
@@ -166,6 +183,7 @@ def edit_post(request, post_id):
 
 @login_required
 def delete_post(request, post_id):
+    """Удаляет публикацию после подтверждения; доступно автору."""
     post = get_object_or_404(Post, pk=post_id)
 
     if request.user != post.author:
@@ -173,6 +191,7 @@ def delete_post(request, post_id):
 
     if request.method == 'POST':
         post.delete()
+        messages.success(request, 'Публикация удалена.')
         return redirect('blog:profile', username=request.user.username)
 
     return render(
@@ -187,6 +206,7 @@ def delete_post(request, post_id):
 
 @login_required
 def add_comment(request, post_id):
+    """Добавляет комментарий к публикации от имени пользователя."""
     post = get_object_or_404(Post, pk=post_id)
 
     form = CommentForm(request.POST or None)
@@ -196,12 +216,14 @@ def add_comment(request, post_id):
         comment.post = post
         comment.author = request.user
         comment.save()
+        messages.success(request, 'Комментарий добавлен.')
 
     return redirect('blog:post_detail', post_id=post.id)
 
 
 @login_required
 def edit_comment(request, post_id, comment_id):
+    """Редактирует комментарий; доступно только его автору."""
     comment = get_object_or_404(Comment, pk=comment_id, post_id=post_id)
 
     if comment.author != request.user:
@@ -211,6 +233,7 @@ def edit_comment(request, post_id, comment_id):
 
     if form.is_valid():
         form.save()
+        messages.success(request, 'Комментарий обновлён.')
         return redirect('blog:post_detail', post_id=post_id)
 
     return render(
@@ -225,6 +248,7 @@ def edit_comment(request, post_id, comment_id):
 
 @login_required
 def delete_comment(request, post_id, comment_id):
+    """Удаляет комментарий после подтверждения; доступно автору."""
     comment = get_object_or_404(Comment, pk=comment_id, post_id=post_id)
 
     if comment.author != request.user:
@@ -232,6 +256,7 @@ def delete_comment(request, post_id, comment_id):
 
     if request.method == 'POST':
         comment.delete()
+        messages.success(request, 'Комментарий удалён.')
         return redirect('blog:post_detail', post_id=post_id)
 
     return render(
@@ -246,6 +271,7 @@ def delete_comment(request, post_id, comment_id):
 
 @login_required
 def edit_profile(request):
+    """Редактирует профиль текущего пользователя."""
     form = UserEditForm(
         request.POST or None,
         instance=request.user
@@ -253,6 +279,7 @@ def edit_profile(request):
 
     if request.method == 'POST' and form.is_valid():
         form.save()
+        messages.success(request, 'Профиль обновлён.')
         return redirect(
             'blog:profile',
             username=request.user.username
@@ -268,10 +295,13 @@ def edit_profile(request):
 
 
 class RegistrationView(FormView):
+    """Регистрирует нового пользователя через форму создания."""
+
     template_name = 'registration/registration_form.html'
     form_class = UserCreationForm
     success_url = reverse_lazy('login')
 
     def form_valid(self, form):
+        """Сохраняет пользователя и выполняет редирект на вход."""
         form.save()
         return super().form_valid(form)

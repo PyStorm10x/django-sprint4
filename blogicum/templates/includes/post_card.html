@@ -7,6 +7,13 @@
         </a>
       {% endif %}
       <h5 class="card-title">{{ post.title }}</h5>
+      {% if post.tags.all %}
+        <p class="card-text">
+          {% for tag in post.tags.all %}
+            <a class="badge bg-secondary text-decoration-none" href="{% url 'interactions:tag' tag.slug %}">#{{ tag.title }}</a>
+          {% endfor %}
+        </p>
+      {% endif %}
       <h6 class="card-subtitle mb-2 text-muted">
         <small>
           {% if not post.is_published %}

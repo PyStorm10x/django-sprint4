@@ -1,0 +1,32 @@
+# Версии контроля
+.git
+.gitignore
+
+# CI и документация
+.github
+docs
+tests
+
+# Виртуальные окружения
+.venv
+venv
+env
+
+# Кэши Python
+__pycache__
+*.py[cod]
+*.egg-info
+.pytest_cache
+.mypy_cache
+
+# Локальные данные и артефакты
+db.sqlite3
+media
+static
+sent_emails
+.env
+
+# Редакторы и ОС
+.idea
+.vscode
+.DS_Store

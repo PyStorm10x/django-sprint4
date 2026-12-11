@@ -1,0 +1,48 @@
+# Локальный/демонстрационный запуск «Блогикума» в контейнерах:
+# веб-приложение (Gunicorn) + PostgreSQL.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-blogicum}
+      POSTGRES_USER: ${POSTGRES_USER:-blogicum}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-blogicum}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-blogicum}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  web:
+    build: .
+    command: >
+      gunicorn blogicum.wsgi:application
+      --bind 0.0.0.0:8000
+      --workers 3
+      --timeout 60
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-change-me-in-production}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      # Наполнять базу демо-данными при старте (true/false).
+      SEED_DEMO: ${SEED_DEMO:-true}
+      POSTGRES_DB: ${POSTGRES_DB:-blogicum}
+      POSTGRES_USER: ${POSTGRES_USER:-blogicum}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-blogicum}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - media_data:/app/blogicum/media
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  media_data:

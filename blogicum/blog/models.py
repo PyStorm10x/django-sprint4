@@ -1,3 +1,4 @@
+"""Модели приложения blog: категории, локации, публикации и комментарии."""
 from django.contrib.auth import get_user_model
 from django.db import models
 
@@ -8,6 +9,12 @@ STR_LENGTH = 15
 
 
 class PublishedModel(models.Model):
+    """Абстрактная модель с полями публикации и даты создания.
+
+    Наследуется сущностями, которые можно публиковать и снимать с
+    публикации. Собственной таблицы не создаёт.
+    """
+
     is_published = models.BooleanField(
         'Опубликовано',
         default=True,
@@ -23,6 +30,8 @@ class PublishedModel(models.Model):
 
 
 class Category(PublishedModel):
+    """Категория (рубрика), к которой относится публикация."""
+
     title = models.CharField(
         'Заголовок',
         max_length=MAX_LENGTH,
@@ -45,10 +54,13 @@ class Category(PublishedModel):
         verbose_name_plural = 'Категории'
 
     def __str__(self):
+        """Возвращает заголовок категории, обрезанный до STR_LENGTH."""
         return self.title[:STR_LENGTH]
 
 
 class Location(PublishedModel):
+    """Место, к которому привязана публикация."""
+
     name = models.CharField(
         'Название места',
         max_length=MAX_LENGTH,
@@ -59,10 +71,13 @@ class Location(PublishedModel):
         verbose_name_plural = 'Местоположения'
 
     def __str__(self):
+        """Возвращает название места, обрезанное до STR_LENGTH."""
         return self.name[:STR_LENGTH]
 
 
 class Post(PublishedModel):
+    """Публикация (запись) блога."""
+
     title = models.CharField(
         'Заголовок',
         max_length=MAX_LENGTH,
@@ -110,10 +125,13 @@ class Post(PublishedModel):
         ordering = ('-pub_date',)
 
     def __str__(self):
+        """Возвращает заголовок публикации, обрезанный до STR_LENGTH."""
         return self.title[:STR_LENGTH]
 
 
 class Comment(models.Model):
+    """Комментарий пользователя к публикации."""
+
     post = models.ForeignKey(
         Post,
         on_delete=models.CASCADE,
@@ -140,4 +158,5 @@ class Comment(models.Model):
         ordering = ('created_at',)
 
     def __str__(self):
+        """Возвращает текст комментария, обрезанный до STR_LENGTH."""
         return self.text[:STR_LENGTH]

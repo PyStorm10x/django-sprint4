@@ -1,29 +1,27 @@
 """
-URL configuration for blogicum project.
+Корневая маршрутизация проекта «Блогикум».
 
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+Подключает маршруты приложений, админку, аутентификацию, карту сайта,
+RSS-фид и обработчики ошибок.
 """
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
 
+from blog.feeds import LatestPostsFeed
+from blog.sitemaps import CategorySitemap, PostSitemap
 from blog.views import RegistrationView
 
+sitemaps = {
+    'posts': PostSitemap,
+    'categories': CategorySitemap,
+}
 
 urlpatterns = [
     path('', include('blog.urls', namespace='blog')),
+    path('', include('interactions.urls', namespace='interactions')),
     path('pages/', include('pages.urls', namespace='pages')),
     path('admin/', admin.site.urls),
     path('auth/', include('django.contrib.auth.urls')),
@@ -32,6 +30,13 @@ urlpatterns = [
         RegistrationView.as_view(),
         name='registration',
     ),
+    path(
+        'sitemap.xml',
+        sitemap,
+        {'sitemaps': sitemaps},
+        name='django.contrib.sitemaps.views.sitemap',
+    ),
+    path('feeds/latest/', LatestPostsFeed(), name='latest_posts_feed'),
 ]
 
 if settings.DEBUG:

@@ -1,10 +1,8 @@
 """
-WSGI config for blogicum project.
+Конфигурация WSGI для проекта «Блогикум».
 
-It exposes the WSGI callable as a module-level variable named ``application``.
-
-For more information on this file, see
-https://docs.djangoproject.com/en/5.1/howto/deployment/wsgi/
+WSGI-приложение доступно как переменная уровня модуля ``application``.
+Используется синхронными серверами (например, Gunicorn).
 """
 
 import os

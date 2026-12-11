@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load blog_tags %}
 {% block title %}
   Лента записей
 {% endblock %}
@@ -9,4 +10,5 @@
     </article>
   {% endfor %}
   {% include "includes/paginator.html" %}
+  {% popular_posts 5 %}
 {% endblock %}

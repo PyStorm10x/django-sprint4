@@ -1,0 +1,18 @@
+{% load cache %}
+{% cache 300 popular_posts_widget %}
+  {% if popular_posts %}
+    <div class="card mt-4">
+      <div class="card-body">
+        <h5 class="card-title">Популярные записи</h5>
+        <ul class="list-unstyled mb-0">
+          {% for post in popular_posts %}
+            <li>
+              <a href="{% url 'blog:post_detail' post.id %}">{{ post.title|truncatechars:40 }}</a>
+              <span class="text-muted">— {{ post.comments_count }} коммент.</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  {% endif %}
+{% endcache %}
